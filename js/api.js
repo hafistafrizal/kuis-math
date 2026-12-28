@@ -1,35 +1,77 @@
-export async function kirimSkorDatabase(nama, score, level, timer, operasi) {
-    try {
-        const response = await fetch("database/api.php", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                nama: nama || "PLAYER",
-                score: score,
-                level: level,
-                timer: timer || "normal",
-                operasi: operasi || 'penjumlahan'
-            })
-        });
+// js/api.js
+import { db } from "./firebase.js";
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        return await response.json();
-    } catch (error) {
-        console.log("Gagal mengirim ke Database", error);
-        return null;
-    }
+const COLLECTION_NAME = "leaderboard";
+
+/**
+ * Menyimpan skor pemain ke Firestore
+ * Dipanggil oleh quiz.js
+ */
+export async function kirimSkorDatabase(nama, score, level, timer, operasi) {
+  try {
+    const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+      nama: String(nama),
+      score: Number(score),
+      level: Number(level),
+      timer: String(timer),
+      operasi: String(operasi),
+      createdAt: serverTimestamp()
+    });
+    return { status: "success", id: docRef.id };
+  } catch (error) {
+    console.error("Gagal menyimpan skor:", error);
+    return { status: "error", message: error.message };
+  }
 }
 
+/**
+ * Mengambil leaderboard dari Firestore
+ * Format return disamakan dengan kebutuhan rank.js (top_10 & rank_saya)
+ */
+export async function ambilDataLeaderboard(level, timer, namaPlayer, operasi) {
+  try {
+    const q = query(
+      collection(db, COLLECTION_NAME),
+      where("level", "==", Number(level)),
+      where("timer", "==", String(timer)),
+      where("operasi", "==", String(operasi)),
+      orderBy("score", "desc")
+    );
 
-export async function ambilDataLeaderboard(level, timer, nama, operasi) {
-    const urlAPI = `database/api.php?level=${level}&timer=${timer.toLowerCase()}&nama=${encodeURIComponent(nama || 'NO NAME')}&operasi=${operasi.toLowerCase()}`;
-    
-    try {
-        const response = await fetch(urlAPI);
-        return await response.json();
-    } catch (error) {
-        console.log("Gagal memual Leaderboard", error);
-        return null;
-    }
+    const snapshot = await getDocs(q);
+    const semuaData = [];
+    snapshot.forEach((doc) => {
+      semuaData.push({ id: doc.id, ...doc.data() });
+    });
+
+    const top10 = semuaData.slice(0, 10);
+
+    const indexPemain = semuaData.findIndex(
+      (item) => item.nama.toLowerCase() === String(namaPlayer).toLowerCase()
+    );
+    const rankSaya = indexPemain !== -1 ? indexPemain + 1 : "#";
+
+    return {
+      status: "success",
+      top_10: top10,
+      rank_saya: rankSaya
+    };
+  } catch (error) {
+    console.error("Gagal mengambil leaderboard:", error);
+    return {
+      status: "error",
+      message: error.message,
+      top_10: [],
+      rank_saya: "#"
+    };
+  }
 }
