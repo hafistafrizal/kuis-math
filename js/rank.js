@@ -12,7 +12,7 @@ function gantiPapan() {
     
     kedipLayar(document.getElementById("layar-kuis"));
 
-    if(modePapan === "result") {
+    if (modePapan === "result") {
         if (layarResult) layarResult.style.display = "none";
         if (layarLeaderboard) layarLeaderboard.style.display = "flex";
         if (buttonGantiPapan) buttonGantiPapan.innerText = "Hasil";
@@ -25,15 +25,14 @@ function gantiPapan() {
     }
 }
 
-
-// KIRIM LEADERBOARD
+// AMBIL & TAMPILKAN LEADERBOARD
 async function tampilLeaderboard() {
-    const dataTerakhir = ambilDataTerakhir();
+    const dataTerakhir = ambilDataTerakhir() || {};
     const namaPlayer = dataTerakhir.nama || "PLAYER";
-    const levelPlayer = dataTerakhir.level || 1;
-    const skorPlayer = dataTerakhir.skor || 0;
-    const waktuPlayer = dataTerakhir.timer || "Normal";
-    const operasiPlayer = dataTerakhir.operasi || "penjumlahan";
+    const levelPlayer = Number(dataTerakhir.level) || 1;
+    const skorPlayer = Number(dataTerakhir.skor) || 0;
+    const waktuPlayer = String(dataTerakhir.timer || "Normal");
+    const operasiPlayer = String(dataTerakhir.operasi || "penjumlahan");
 
     const kunciRekor = `skor_tertinggi_${namaPlayer}_${operasiPlayer}_lvl${levelPlayer}_${waktuPlayer}`;
     const rekorSkor = Math.max(
@@ -41,11 +40,11 @@ async function tampilLeaderboard() {
         skorPlayer
     );
 
-    const elementNama  = document.getElementById("nama-user");
-    const elementSkor  = document.getElementById("papan-skor");
-    const elementRekor = document.getElementById("papan-rekor");
-    const elementLevel = document.getElementById("level-game");
-    const elementTimer = document.getElementById("waktu-game");
+    const elementNama    = document.getElementById("nama-user");
+    const elementSkor    = document.getElementById("papan-skor");
+    const elementRekor   = document.getElementById("papan-rekor");
+    const elementLevel   = document.getElementById("level-game");
+    const elementTimer   = document.getElementById("waktu-game");
     const elementOperasi = document.getElementById("operasi-game");
 
     if (elementNama) elementNama.innerText = namaPlayer;
@@ -57,8 +56,8 @@ async function tampilLeaderboard() {
 
     const dataAPI = await ambilDataLeaderboard(levelPlayer, waktuPlayer, namaPlayer, operasiPlayer);
 
-    if (!dataAPI || dataAPI.status === "error" || !dataAPI.top_10) {
-        console.error("Gagal memuat Leaderboard");
+    if (!dataAPI || dataAPI.status === "error" || !Array.isArray(dataAPI.top_10)) {
+        console.error("Gagal memuat Leaderboard:", dataAPI?.message);
         return;
     }
 
@@ -72,24 +71,31 @@ async function tampilLeaderboard() {
     let masukTop10 = false;
     let skorTerbaikDiTabel = 0;
 
-    dataAPI.top_10.forEach((item, index) => {
-        const tr = document.createElement('tr');
-        if (index === 0) tr.classList.add('juara');
+    if (dataAPI.top_10.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3">Belum ada data peringkat</td></tr>`;
+    } else {
+        dataAPI.top_10.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            const namaItem = item.nama || "PLAYER";
+            const skorItem = Number(item.score) || 0;
 
-        if (item.nama.toLowerCase() === namaPlayer.toLowerCase()) {
-            masukTop10 = true;
-            skorTerbaikDiTabel = Number(item.score);
-            tr.classList.add('baris-pemain');
-        }
-        
-        tr.innerHTML = `
-            <td>${index + 1}.</td>
-            <td>${item.nama}</td>
-            <td>${item.score}</td>
-        `;
+            if (index === 0) tr.classList.add('juara');
 
-        tbody.appendChild(tr);
-    });
+            if (namaItem.toLowerCase() === namaPlayer.toLowerCase()) {
+                masukTop10 = true;
+                skorTerbaikDiTabel = skorItem;
+                tr.classList.add('baris-pemain');
+            }
+            
+            tr.innerHTML = `
+                <td>${index + 1}.</td>
+                <td>${namaItem}</td>
+                <td>${skorItem}</td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+    }
 
     const tampilkanDiBawah = (masukTop10 === false) || (skorPlayer < skorTerbaikDiTabel);
     
@@ -103,21 +109,18 @@ async function tampilLeaderboard() {
             <td>${skorPlayer}</td>
         `;
 
-        tfoot.appendChild(trBawah)
+        tfoot.appendChild(trBawah);
     }
 }
-
 
 function backQuiz() {
     const queryLama = ambilQueryLama();
     window.location.href = "./quiz.html" + queryLama;
 }
 
-
 function backHome() {
     window.location.href = "./index.html?status=selesai";
 }
-
 
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById("layar-result")) {
@@ -127,4 +130,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById("ganti-layar-papan")?.addEventListener('click', gantiPapan);
     document.getElementById("btn-back-kuis")?.addEventListener('click', backQuiz);
     document.getElementById("btn-back-home")?.addEventListener('click', backHome);
-})
+});
