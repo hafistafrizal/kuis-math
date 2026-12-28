@@ -57,7 +57,10 @@ function perbaruiStatusLayar() {
     const bar = document.getElementById("bar-level")
     if (bar) {
         const lv = Number(document.getElementById("hidden-level").value) || 1
-        bar.innerHTML = '<i class="on"></i>'.repeat(lv) + "<i></i>".repeat(10 - lv)
+        if (bar.dataset.lv !== String(lv)) {
+            bar.dataset.lv = String(lv)
+            bar.innerHTML = '<i class="on"></i>'.repeat(lv) + "<i></i>".repeat(10 - lv)
+        }
     }
 }
 
@@ -75,7 +78,6 @@ if (document.getElementById("layar-status")) {
         perbaruiStatusLayar();
     });
     
-    document.addEventListener("click", perbaruiStatusLayar);
     perbaruiStatusLayar();
 }
 

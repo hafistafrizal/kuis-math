@@ -54,7 +54,7 @@ async function tampilLeaderboard() {
     if (elementTimer) elementTimer.innerText = waktuPlayer.toUpperCase();
     if (elementOperasi) elementOperasi.innerText = operasiPlayer.toUpperCase();
 
-    const dataAPI = await ambilDataLeaderboard(levelPlayer, waktuPlayer, namaPlayer, operasiPlayer);
+    const dataAPI = await ambilDataLeaderboard(levelPlayer, waktuPlayer, namaPlayer, operasiPlayer, skorPlayer);
 
     if (!dataAPI || dataAPI.status === "error" || !Array.isArray(dataAPI.top_10)) {
         console.error("Gagal memuat Leaderboard:", dataAPI?.message);
@@ -81,7 +81,7 @@ async function tampilLeaderboard() {
 
             if (index === 0) tr.classList.add('juara');
 
-            if (namaItem.toLowerCase() === namaPlayer.toLowerCase()) {
+            if (namaItem.trim().toLowerCase() === namaPlayer.trim().toLowerCase()) {
                 masukTop10 = true;
                 skorTerbaikDiTabel = skorItem;
                 tr.classList.add('baris-pemain');
@@ -103,8 +103,13 @@ async function tampilLeaderboard() {
         const trBawah = document.createElement('tr');
         trBawah.classList.add("baris-pemain");
 
+        const rankBawah = masukTop10
+            ? (dataAPI.rank_terakhir || dataAPI.rank_saya || "#")
+            : (dataAPI.rank_saya || "#");
+        const labelRank = typeof rankBawah === "number" ? `${rankBawah}.` : rankBawah;
+
         trBawah.innerHTML = `
-            <td>${dataAPI.rank_saya || '#'}</td>
+            <td>${labelRank}</td>
             <td>${namaPlayer} (latest)</td>
             <td>${skorPlayer}</td>
         `;
