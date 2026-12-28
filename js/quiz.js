@@ -2,7 +2,6 @@ import { NYAWA_DEFAULT, WAKTU_SOAL_DETIK, SCORE_JAWAB_BENAR, DURASI_TIMER } from
 import { updateTampilanHealt, kedipLayar } from "./ui.js";
 import { buatAngkaSoal, hitungJawaban, buatPilihanGanda } from "./soal.js";
 import { simpanQueryLama, simpanDataSelesai, updateAmbilRekor } from "./storage.js";
-import { kirimSkorDatabase } from "./api.js";
 
 let skor = 0;
 let jawabanBenar;
@@ -77,7 +76,6 @@ function inisialisasiGames() {
 
 // Timer per Detik
 function mulaiTimer() {
-    inisialisasiGames();
     papanWaktuGlobal.innerText = waktuGlobal;
     
     mesinWaktu = setInterval(function() {
@@ -129,8 +127,9 @@ async function selesaiGame() {
     clearInterval(mesinWaktu)
     
     simpanDataSelesai(namaUser, skor, batasAngka, speedTimer, jenisOperasi);
-    updateAmbilRekor(namaUser, skor);
+    updateAmbilRekor(namaUser, skor, batasAngka, speedTimer, jenisOperasi);
     
+    const { kirimSkorDatabase } = await import("./api.js");
     await kirimSkorDatabase(namaUser, skor, batasAngka, speedTimer, jenisOperasi);
 
     window.location.href = "./rank.html";
